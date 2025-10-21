@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SMAGANASA — Official Store (v3)</title>
+  <meta name="description" content="SMAGANASA pre-alpha store v3 — slider, size for shirts, side cart, checkout." />
+  <style>
+    :root{
+      --brand:#0b3457;    /* color you chose */
+      --brand-2:#3b82f6;
+      --muted:#6b7280;
+      --card:#fff;
+      --bg:#f8fbff;
+      --panel-bg:#111827;
+      --panel-text:#e6eef9;
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;
+      margin:0;background:linear-gradient(180deg,var(--bg),#ffffff);color:#0b1530;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    /* header */
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#fff;border-bottom:1px solid #e6eef9;position:sticky;top:0;z-index:60}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo img{height:46px;width:auto;border-radius:8px;box-shadow:0 6px 18px rgba(11,64,176,0.08)}
+    h1{font-size:18px;margin:0}
+    .tagline{font-size:12px;color:var(--muted)}
+    .controls{display:flex;gap:10px;align-items:center}
+    .search{padding:8px 12px;border-radius:10px;border:1px solid #e6eef9;min-width:200px}
+    .btn{background:transparent;border:1px solid var(--brand-2);color:var(--brand);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .primary{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;border:0;padding:9px 14px;border-radius:10px;cursor:pointer}
+
+    /* layout */
+    main{max-width:1100px;margin:18px auto;padding:0 18px}
+    .hero{display:flex;gap:18px;align-items:center;background:#fff;padding:18px;border-radius:14px;box-shadow:0 6px 20px rgba(11,64,176,0.06)}
+    .hero .left{flex:1}
+    .hero h2{margin:0 0 6px;font-size:20px}
+    .hero p{margin:0;color:var(--muted)}
+    .cta .primary{padding:8px 12px}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:18px}
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(11,64,176,0.04);display:flex;flex-direction:column}
+    .thumb{height:160px;border-radius:8px;background:#eef6ff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .pmeta{margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+    .info{flex:1}
+    .title{font-weight:700;font-size:15px;margin-bottom:4px}
+    .price{color:var(--brand);font-weight:800}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* product modal (minimalis + slider) */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .18s;z-index:100}
+    .modal-backdrop.open{opacity:1;pointer-events:auto}
+    .product-modal{width:min(920px,96vw);max-height:92vh;background:#fff;border-radius:14px;padding:0;display:flex;overflow:hidden;box-shadow:0 20px 60px rgba(2,6,23,0.4)}
+    .pm-left{flex:1;min-width:320px;background:#000;position:relative}
+    .pm-right{width:380px;padding:18px;display:flex;flex-direction:column;gap:10px}
+    .pm-image{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+    .pm-image img{max-width:100%;max-height:92vh;display:block;object-fit:contain}
+    .slider-control{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:999px;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#fff;border:0;cursor:pointer}
+    .slider-prev{left:12px}
+    .slider-next{right:12px}
+    .thumb-dots{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px}
+    .dot{width:10px;height:10px;border-radius:999px;background:rgba(255,255,255,0.45);cursor:pointer}
+    .dot.active{background:#fff}
+
+    /* side cart */
+    .cart-backdrop{position:fixed;inset:0;background:transparent;pointer-events:none;opacity:0;transition:opacity .18s;z-index:90}
+    .cart-backdrop.open{pointer-events:auto;opacity:1;background:rgba(2,6,23,0.45)}
+    .cart-panel{position:fixed;right:-420px;top:0;height:100vh;width:420px;max-width:96vw;background:var(--panel-bg);color:var(--panel-text);box-shadow:-20px 0 40px rgba(2,6,23,0.6);padding:18px;transition:right .22s;z-index:95;display:flex;flex-direction:column}
+    .cart-panel.open{right:0}
+    .cart-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .cart-items{flex:1;overflow:auto;margin-top:14px;display:flex;flex-direction:column;gap:12px;padding-right:6px}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .cart-item img{width:80px;height:72px;object-fit:cover;border-radius:8px}
+    .item-info{flex:1}
+    .qty{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .qty button{background:#11182722;border:0;color:var(--panel-text);padding:6px 8px;border-radius:8px;cursor:pointer}
+    .remove{background:transparent;border:0;color:#f87171;cursor:pointer;margin-left:8px}
+    .cart-footer{border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+    .muted-light{color:rgba(255,255,255,0.8)}
+
+    /* size selector */
+    .sizes{display:flex;gap:8px;margin-top:6px}
+    .size-btn{border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+    .size-btn.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+    /* form styles */
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field input,.field textarea,.field select{padding:10px;border-radius:8px;border:1px solid #e6eef9;font-size:14px}
+
+    /* responsive */
+    @media (max-width:900px){.product-modal{flex-direction:column}.pm-right{width:100%}.pm-left{min-height:260px}}
+    @media (max-width:720px){header{flex-direction:column;align-items:flex-start}.search{width:100%;order:3;margin-top:10px}.controls{width:100%;justify-content:space-between}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <!-- ganti path logo jika perlu -->
+        <img src="smaga.png" alt="SMAGANASA Logo" onerror="this.style.display='none'">
+      </div>
+      <div>
+        <h1>SMAGANASA</h1>
+        <div class="tagline">Official Merchandise — </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input id="search" class="search" placeholder="Cari: kipas, stiker, baju..." />
+      <button class="btn" id="filterBtn">Kategori</button>
+      <button class="primary" id="openCart">Keranjang <span id="cartCount" style="margin-left:8px;background:#fff;color:var(--panel-bg);padding:4px 10px;border-radius:999px;font-weight:700">0</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="left">
+        <h2>SMAGANASA Store</h2>
+        <p>Merch resmi SMAN 3 TARUNA ANGKASA.</p>
+        <div class="cta"><button class="primary" onclick="scrollToGrid()">Lihat Produk</button></div>
+      </div>
+      <div style="flex:0 0 240px;text-align:center">
+        <img src="https://images.unsplash.com/photo-1519125323398-675f0ddb6308?q=80&w=420&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="airforce" style="width:100%;border-radius:10px;box-shadow:0 10px 30px rgba(11,64,176,0.08)"/>
+      </div>
+    </section>
+
+    <section style="margin-top:18px">
+      <h3 style="margin:0 0 8px">Produk</h3>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <!-- product modal with slider & size -->
+  <div class="modal-backdrop" id="productBackdrop" aria-hidden="true">
+    <div class="product-modal" role="dialog" aria-modal="true">
+      <div class="pm-left" id="pmLeft">
+        <div class="pm-image" id="pmImageWrap">
+          <img id="pmImage" src="" alt=""/>
+        </div>
+        <button class="slider-control slider-prev" id="sliderPrev" aria-label="Previous" style="display:none">◀</button>
+        <button class="slider-control slider-next" id="sliderNext" aria-label="Next" style="display:none">▶</button>
+        <div class="thumb-dots" id="thumbDots" style="display:none"></div>
+      </div>
+      <div class="pm-right">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div>
+            <div id="pmTitle" style="font-weight:800;font-size:18px"></div>
+            <div id="pmCat" class="small"></div>
+          </div>
+          <div><button class="btn" id="pmClose">✕</button></div>
+        </div>
+
+        <div id="pmDesc" style="margin-top:8px;color:var(--muted)"></div>
+
+        <!-- size selector (hidden by default; only show for Baju) -->
+        <div id="sizeSection" style="display:none;">
+          <div style="font-size:13px;color:var(--muted)">Pilih Ukuran:</div>
+          <div class="sizes" id="sizesWrap">
+            <button class="size-btn" data-size="M">M</button>
+            <button class="size-btn" data-size="L">L</button>
+            <button class="size-btn" data-size="XL">XL</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;align-items:center;gap:12px">
+          <div id="pmPrice" style="font-weight:900;font-size:18px;color:var(--brand)"></div>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <button class="btn" id="pmFav">Suka</button>
+            <button class="primary" id="pmAdd">Tambah ke Keranjang</button>
+          </div>
+        </div>
+
+        <div style="margin-top:6px;font-size:13px;color:var(--muted)">🤭</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- side cart -->
+  <div class="cart-backdrop" id="cartBackdrop" aria-hidden="true">
+    <aside class="cart-panel" id="cartPanel" aria-hidden="true">
+      <div class="cart-head">
+        <div>
+          <div style="font-weight:800;font-size:16px">Keranjang</div>
+          <div class="muted-light" style="font-size:13px">Isi keranjangmu</div>
+        </div>
+        <div><button class="btn" id="closeCart" style="background:transparent;border:0;color:var(--panel-text);font-size:18px">✕</button></div>
+      </div>
+
+      <div class="cart-items" id="cartItems"></div>
+
+      <div class="cart-footer">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="muted-light">Subtotal</div>
+          <div style="font-weight:900" id="cartSubtotal">Rp0</div>
+        </div>
+
+        <!-- checkout form -->
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="field">
+            <label style="font-size:13px;color:rgba(255,255,255,0.9)">Nama penerima</label>
+            <input type="text" id="cName" placeholder="Nama lengkap"/>
+          </div>
+          <div class="field">
+            <label style="font-size:13px;color:rgba(255,255,255,0.9)">No. HP</label>
+            <input type="tel" id="cPhone" placeholder="0812xxxx"/>
+          </div>
+          <div class="field">
+            <label style="font-size:13px;color:rgba(255,255,255,0.9)">Alamat</label>
+            <textarea id="cAddress" rows="2" placeholder="Alamat lengkap"></textarea>
+          </div>
+          <div class="field">
+            <label style="font-size:13px;color:rgba(255,255,255,0.9)">Metode bayar (pre-alpha)</label>
+            <select id="cPay">
+              <option>Transfer Bank</option>
+              <option>COD (Bayar di tempat)</option>
+              <option>Virtual Payment</option>
+            </select>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="clearCart">Kosongkan</button>
+            <button class="primary" id="checkoutBtn" style="flex:1">Checkout</button>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:rgba(255,255,255,0.7)">(pre-alpha) Transaksi tidak terhubung ke gateway.</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer style="max-width:1100px;margin:20px auto;text-align:center;color:var(--muted);font-size:13px;padding:12px">&copy; <span id="year"></span> SMAGANASA — Pre-alpha Store</footer>
+
+  <script>
+    /* =========== DATA =========== */
+    const PRODUCTS = [
+      {id:1,slug:'kipas',title:'Kipas Tangan SMAGANASA',price:45000,cat:'Kipas',desc:'Kipas lipat portabel, ringan, cocok acara lapangan.',images:[
+        'https://picsum.photos/seed/kipas1/1200/900',
+        'https://picsum.photos/seed/kipas2/1200/900',
+        'https://picsum.photos/seed/kipas3/1200/900'
+      ]},
+      {id:2,slug:'stiker',title:'Stiker Logo SMAGANASA (Pack)',price:15000,cat:'Stiker',desc:'Set stiker vinyl tahan air, 10 pcs desain berbeda.',images:[
+        'https://picsum.photos/seed/stiker1/1200/900',
+        'https://picsum.photos/seed/stiker2/1200/900',
+        'https://picsum.photos/seed/stiker3/1200/900'
+      ]},
+      {id:3,slug:'baju',title:'Kaos SMAGANASA - ',price:120000,cat:'Baju',desc:'Kaos cotton combed 24s, cutting boxy cocok dipake sehari-hari.',images:[
+        'https://picsum.photos/seed/baju1/1200/900',
+        'https://picsum.photos/seed/baju2/1200/900',
+        'https://picsum.photos/seed/baju3/1200/900'
+      ]},
+      {id:4,slug:'gantungan',title:'Gantungan Kunci Metal',price:25000,cat:'Aksesoris',desc:'Gantungan kunci berbahan metal, engraving logo.',images:[
+        'https://picsum.photos/seed/gant1/1200/900',
+        'https://picsum.photos/seed/gant2/1200/900',
+        'https://picsum.photos/seed/gant3/1200/900'
+      ]},
+      {id:5,slug:'buku',title:'Buku Saku SMAGANASA',price:30000,cat:'Buku',desc:'Buku saku berisi catatan penting dan kalender akademik.',images:[
+        'https://picsum.photos/seed/buku1/1200/900',
+        'https://picsum.photos/seed/buku2/1200/900',
+        'https://picsum.photos/seed/buku3/1200/900'
+      ]},
+      {id:6,slug:'tote',title:'Tote Bag Kanvas',price:65000,cat:'Tote Bag',desc:'Tote bag kanvas 12oz, muat laptop 13\", desain elegan.',images:[
+        'https://picsum.photos/seed/tote1/1200/900',
+        'https://picsum.photos/seed/tote2/1200/900',
+        'https://picsum.photos/seed/tote3/1200/900'
+      ]},
+      {id:7,slug:'tumbler',title:'Tumbler Stainless 500ml',price:95000,cat:'Tumbler',desc:'Tumbler double-wall, menjaga suhu panas/dingin beberapa jam.',images:[
+        'https://picsum.photos/seed/tum1/1200/900',
+        'https://picsum.photos/seed/tum2/1200/900',
+        'https://picsum.photos/seed/tum3/1200/900'
+      ]}
+    ];
+
+    /* =========== HELPERS =========== */
+    const money = n => 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const grid = document.getElementById('grid');
+    const productBackdrop = document.getElementById('productBackdrop');
+    const pmImage = document.getElementById('pmImage');
+    const pmImageWrap = document.getElementById('pmImageWrap');
+    const pmTitle = document.getElementById('pmTitle');
+    const pmCat = document.getElementById('pmCat');
+    const pmDesc = document.getElementById('pmDesc');
+    const pmPrice = document.getElementById('pmPrice');
+    const pmAdd = document.getElementById('pmAdd');
+    const pmFav = document.getElementById('pmFav');
+    const pmClose = document.getElementById('pmClose');
+    const sliderPrev = document.getElementById('sliderPrev');
+    const sliderNext = document.getElementById('sliderNext');
+    const thumbDots = document.getElementById('thumbDots');
+    const sizeSection = document.getElementById('sizeSection');
+    const sizesWrap = document.getElementById('sizesWrap');
+
+    /* =========== CART STATE (localStorage) =========== */
+    let cart = JSON.parse(localStorage.getItem('sm_cart_v3')||'{}');
+    function saveCart(){ localStorage.setItem('sm_cart_v3', JSON.stringify(cart)); }
+    function cartCount(){ return Object.values(cart).reduce((s,v)=>s+v,0); }
+    function updateCartBadge(){ document.getElementById('cartCount').textContent = cartCount(); }
+    updateCartBadge();
+
+    /* =========== RENDER PRODUCTS =========== */
+    function renderProducts(list = PRODUCTS){
+      grid.innerHTML = '';
+      list.forEach(p=>{
+        const el = document.createElement('article'); el.className='card';
+        el.innerHTML = `
+          <div class="thumb"><img loading="lazy" src="${p.images[0]}" alt="${p.title}" onclick="openProduct(${p.id})" style="cursor:pointer"></div>
+          <div class="pmeta">
+            <div class="info">
+              <div class="title">${p.title}</div>
+              <div class="small">${p.cat}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="price">${money(p.price)}</div>
+              <div style="margin-top:8px"><button class="primary" onclick="addToCartQuick(${p.id})">Beli</button></div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+    }
+    renderProducts();
+
+    document.getElementById('search').addEventListener('input', e=>{
+      const q = e.target.value.trim().toLowerCase();
+      if(!q) return renderProducts();
+      const filtered = PRODUCTS.filter(p=> p.title.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      renderProducts(filtered);
+    });
+
+    /* =========== PRODUCT MODAL + SLIDER + SIZE ===========
+       slider: prev/next, dots, keyboard left/right, swipe touch
+       sizeSection only visible when product.cat === 'Baju'
+    */
+    let currentProduct = null;
+    let currentIndex = 0;
+    let selectedSize = null;
+    let touchStartX = null;
+
+    window.openProduct = function(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      if(!p) return;
+      currentProduct = p;
+      currentIndex = 0;
+      selectedSize = null;
+      pmTitle.textContent = p.title;
+      pmCat.textContent = p.cat;
+      pmDesc.textContent = p.desc;
+      pmPrice.textContent = money(p.price);
+      setModalImage(p.images[currentIndex]);
+      buildDots(p.images.length);
+      updateSliderControls();
+
+      // size: show only for category 'Baju' (case-insensitive)
+      if(p.cat && p.cat.toLowerCase() === 'baju'){
+        sizeSection.style.display = 'block';
+        // reset active
+        Array.from(sizesWrap.querySelectorAll('.size-btn')).forEach(btn => btn.classList.remove('active'));
+        selectedSize = null;
+      } else {
+        sizeSection.style.display = 'none';
+      }
+
+      pmAdd.onclick = ()=>{ addToCartFromModal(p.id); };
+      pmFav.onclick = ()=>{ alert('Ditambahkan ke favorit (pre-alpha)'); };
+      productBackdrop.classList.add('open');
+      document.addEventListener('keydown', onKeySlide);
+    };
+
+    function setModalImage(url){ pmImage.src = url; }
+
+    function buildDots(n){
+      thumbDots.innerHTML = '';
+      if(n <= 1){ thumbDots.style.display = 'none'; return; }
+      thumbDots.style.display = 'flex';
+      for(let i=0;i<n;i++){
+        const d = document.createElement('div'); d.className='dot' + (i===currentIndex? ' active':'' );
+        d.onclick = ()=>{ currentIndex = i; setModalImage(currentProduct.images[currentIndex]); updateDots(); };
+        thumbDots.appendChild(d);
+      }
+      updateDots();
+    }
+    function updateDots(){ Array.from(thumbDots.children).forEach((c,i)=> c.className = 'dot' + (i===currentIndex? ' active':'' )); }
+
+    function updateSliderControls(){
+      const n = currentProduct ? currentProduct.images.length : 0;
+      if(n<=1){ sliderPrev.style.display = sliderNext.style.display = 'none'; } else { sliderPrev.style.display = sliderNext.style.display = 'flex'; }
+    }
+    function prevSlide(){ if(!currentProduct) return; currentIndex = (currentIndex -1 + currentProduct.images.length) % currentProduct.images.length; setModalImage(currentProduct.images[currentIndex]); updateDots(); }
+    function nextSlide(){ if(!currentProduct) return; currentIndex = (currentIndex +1) % currentProduct.images.length; setModalImage(currentProduct.images[currentIndex]); updateDots(); }
+
+    sliderPrev.addEventListener('click', prevSlide);
+    sliderNext.addEventListener('click', nextSlide);
+
+    // swipe support
+    pmImageWrap.addEventListener('touchstart', e=>{ touchStartX = e.changedTouches[0].clientX; }, {passive:true});
+    pmImageWrap.addEventListener('touchend', e=>{
+      if(touchStartX === null) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if(Math.abs(dx) > 40){
+        if(dx < 0) nextSlide(); else prevSlide();
+      }
+      touchStartX = null;
+    }, {passive:true});
+
+    function onKeySlide(e){
+      if(!productBackdrop.classList.contains('open')) return;
+      if(e.key === 'ArrowLeft') prevSlide();
+      if(e.key === 'ArrowRight') nextSlide();
+      if(e.key === 'Escape') closeProductModal();
+    }
+
+    document.getElementById('pmClose').addEventListener('click', closeProductModal);
+    productBackdrop.addEventListener('click', e=>{ if(e.target === productBackdrop) closeProductModal(); });
+
+    function closeProductModal(){
+      productBackdrop.classList.remove('open');
+      currentProduct = null;
+      document.removeEventListener('keydown', onKeySlide);
+    }
+
+    // size button interactions
+    Array.from(document.querySelectorAll('.size-btn')).forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        Array.from(document.querySelectorAll('.size-btn')).forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedSize = btn.dataset.size;
+      });
+    });
+
+    /* =========== CART PANEL =========== */
+    const cartBackdrop = document.getElementById('cartBackdrop');
+    const cartPanel = document.getElementById('cartPanel');
+    const cartItemsWrap = document.getElementById('cartItems');
+    const cartSubtotal = document.getElementById('cartSubtotal');
+
+    function renderCartPanel(){
+      cartItemsWrap.innerHTML = '';
+      const ids = Object.keys(cart);
+      if(ids.length === 0){
+        cartItemsWrap.innerHTML = '<div style="color:rgba(255,255,255,0.85)">Keranjang kosong</div>';
+        cartSubtotal.textContent = 'Rp0';
+        return;
+      }
+      let subtotal = 0;
+      ids.forEach(cartKey=>{
+        // cart key is productId or productId|SIZE if size present
+        const q = cart[cartKey];
+        const parts = cartKey.split('|');
+        const id = Number(parts[0]);
+        const size = parts[1] || null;
+        const p = PRODUCTS.find(x=>x.id===id);
+        subtotal += p.price * q;
+
+        const node = document.createElement('div'); node.className = 'cart-item';
+        const sizeLabel = size ? ` • Size ${size}` : '';
+        node.innerHTML = `
+          <img src="${p.images[0]}" alt="${p.title}">
+          <div class="item-info">
+            <div style="font-weight:700">${p.title}${sizeLabel}</div>
+            <div class="muted-light" style="font-size:13px;margin-top:4px">${money(p.price)} • ${p.cat}</div>
+            <div class="qty">
+              <button onclick="changeQty('${cartKey}', -1)">−</button>
+              <div style="min-width:26px;text-align:center">${q}</div>
+              <button onclick="changeQty('${cartKey}', 1)">+</button>
+              <button class="remove" onclick="removeItem('${cartKey}')">Hapus</button>
+            </div>
+          </div>
+        `;
+        cartItemsWrap.appendChild(node);
+      });
+      cartSubtotal.textContent = money(subtotal);
+    }
+
+    // add to cart (quick buy without modal) - if product is Baju, force modal to choose size
+    window.addToCartQuick = function(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      if(p.cat && p.cat.toLowerCase() === 'baju'){
+        // if baju, open modal to pick size
+        openProduct(id);
+        // focus user to choose size
+        alert('Pilih ukuran pada modal (Baju) lalu tekan Tambah ke Keranjang.');
+        return;
+      }
+      // key: productId (no size)
+      const key = String(id);
+      cart[key] = (cart[key]||0) + 1;
+      saveCart(); updateCartBadge(); renderCartPanel(); openCart();
+    };
+
+    // add to cart from modal (respect selectedSize if any)
+    function addToCartFromModal(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      if(p.cat && p.cat.toLowerCase() === 'baju'){
+        if(!selectedSize){
+          alert('Pilih ukuran dulu (M / L / XL)'); return;
+        }
+        var key = `${id}|${selectedSize}`;
+      } else {
+        var key = String(id);
+      }
+      cart[key] = (cart[key]||0) + 1;
+      saveCart(); updateCartBadge(); renderCartPanel(); closeProductModal(); openCart();
+    }
+
+    window.changeQty = function(cartKey, delta){
+      cart[cartKey] = (cart[cartKey]||0) + delta;
+      if(cart[cartKey] <= 0) delete cart[cartKey];
+      saveCart(); updateCartBadge(); renderCartPanel();
+    };
+    window.removeItem = function(cartKey){
+      if(confirm('Hapus item ini dari keranjang?')){
+        delete cart[cartKey];
+        saveCart(); updateCartBadge(); renderCartPanel();
+      }
+    };
+
+    document.getElementById('clearCart').addEventListener('click', ()=>{
+      if(confirm('Kosongkan seluruh keranjang?')){
+        cart = {}; saveCart(); updateCartBadge(); renderCartPanel();
+      }
+    });
+
+    function openCart(){ renderCartPanel(); cartBackdrop.classList.add('open'); cartPanel.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeCart(){ cartBackdrop.classList.remove('open'); cartPanel.classList.remove('open'); document.body.style.overflow = ''; }
+
+    document.getElementById('openCart').addEventListener('click', openCart);
+    document.getElementById('closeCart').addEventListener('click', closeCart);
+    cartBackdrop.addEventListener('click', e=>{ if(e.target === cartBackdrop) closeCart(); });
+
+    /* =========== CHECKOUT (pre-alpha) =========== */
+    document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+      const ids = Object.keys(cart);
+      if(ids.length === 0){ alert('Keranjang kosong.'); return; }
+      const name = document.getElementById('cName').value.trim();
+      const phone = document.getElementById('cPhone').value.trim();
+      const address = document.getElementById('cAddress').value.trim();
+      const pay = document.getElementById('cPay').value;
+      if(!name || !phone || !address){ alert('Isi Nama, No. HP, dan Alamat terlebih dahulu.'); return; }
+
+      let total = 0; let summary = `Terima kasih, ${name}!\\n\\nRingkasan pesanan:\\n\\n`;
+      ids.forEach(key=>{
+        const parts = key.split('|'); const id = Number(parts[0]); const size = parts[1]||null; const q = cart[key];
+        const p = PRODUCTS.find(x=>x.id===id); summary += `${p.title}${size? ' (Size '+size+')':''} x ${q} — ${money(p.price*q)}\\n`; total += p.price*q;
+      });
+      summary += `\\nSubtotal: ${money(total)}\\nMetode bayar: ${pay}\\nAlamat: ${address}\\nNo. HP: ${phone}\\n\\n(Pre-alpha — tidak ada pembayaran sebenarnya)`;
+
+      alert(summary);
+
+      // clear cart and form
+      cart = {}; saveCart(); updateCartBadge(); renderCartPanel();
+      document.getElementById('cName').value=''; document.getElementById('cPhone').value=''; document.getElementById('cAddress').value='';
+      closeCart();
+    });
+
+    // close product modal helper used in several places
+    function closeProductModal(){ productBackdrop.classList.remove('open'); currentProduct=null; document.removeEventListener('keydown', onKeySlide); }
+
+    // keyboard esc, etc
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeProductModal(); closeCart(); } });
+
+    // small helpers
+    function scrollToGrid(){ document.querySelector('#grid').scrollIntoView({behavior:'smooth'}); }
+
+    // init year + badge
+    document.getElementById('year').textContent = new Date().getFullYear();
+    updateCartBadge();
+
+    // position slider buttons (optional extra)
+    function positionSliderButtons(){ /* left for future tweaks */ }
+    window.addEventListener('resize', positionSliderButtons);
+    positionSliderButtons();
+  </script>
+</body>
+</html>
